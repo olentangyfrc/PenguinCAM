@@ -14,7 +14,7 @@
 3. Click **"Send to PenguinCAM"** from the menu
 4. Part opens automatically in PenguinCAM!
 
-**First Time Only:** You'll sign in with your @popcornpenguins.com Google account
+**First Time Only:** Sign in to Onshape and authorize PenguinCAM when prompted.
 
 **Alternative:** Manual DXF upload (see below)
 
@@ -47,7 +47,7 @@ After import, you'll see a **2D top-down view** of your part:
 1. Click **"Generate G-code"** 
 2. **Review 3D preview** - Rotate to check toolpaths
 3. **Use scrubber** to step through each cut
-4. Click **"Download G-code"** OR **"Save to Google Drive"**
+4. Click **"Download Program"**
 
 Done! 🎉
 
@@ -187,14 +187,6 @@ In PenguinCAM web interface:
 2. File saves to your computer
 3. Load onto CNC via USB/network
 
-### Save to Google Drive (Recommended)
-
-1. Click **"Save to Google Drive"**
-2. Uploads to: **Shared drives → Popcorn Penguins → CNC → G-code**
-3. Everyone on team can access
-4. Files stay organized
-5. Survives when students graduate
-
 ---
 
 ## 🔍 Checking Your G-code
@@ -328,8 +320,7 @@ In PenguinCAM web interface:
 1. **Always dry run first** - catch mistakes before breaking tools
 2. **Measure material thickness** - don't guess!
 3. **Check tool diameter** - wrong tool = wrong size part
-4. **Save to Drive** - helps whole team
-5. **Stay safe** - machines are powerful and deserve respect
+4. **Stay safe** - machines are powerful and deserve respect
 
 ### For Mentors:
 
@@ -373,7 +364,7 @@ In PenguinCAM web interface:
 3. **Continue as normal:**
    - Orient part in Setup Mode
    - Generate G-code
-   - Download or save to Drive
+   - Download G-code
 
 **Same result, just an extra step!**
 

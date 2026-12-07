@@ -14,7 +14,6 @@ PenguinCAM is **deployed and production-ready** at https://penguincam.popcornpen
 - ✅ Onshape OAuth integration with DXF export
 - ✅ Automatic top face detection
 - ✅ DXF → G-code post-processing
-- ✅ Google Drive integration (uploads to shared drive)
 - ✅ **Part orientation system** - Rotate in 90° increments, fixed bottom-left origin
 - ✅ **2D Setup View** - Visualize part before generating toolpaths
 - ✅ **3D toolpath visualization** - Interactive preview with tool animation
@@ -37,7 +36,6 @@ PenguinCAM is ready for real-world use:
 - Students can export parts from Onshape with one click
 - Part orientation system matches 3D slicer/laser cutter workflows
 - Visual preview before committing to G-code
-- Direct save to team Google Drive
 
 ---
 

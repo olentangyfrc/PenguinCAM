@@ -86,9 +86,8 @@ Upload an SVG icon (max 100 KB) or leave blank for default
 
 ### **First Time:**
 1. Right-click part → "Send to PenguinCAM"
-2. Sign in with team Google account (one-time)
-3. Approve Onshape access (one-time)
-4. Part loads automatically in PenguinCAM!
+2. Approve Onshape access (one-time)
+3. Part loads automatically in PenguinCAM!
 
 ### **After Setup:**
 1. Right-click part → "Send to PenguinCAM"
@@ -118,9 +117,8 @@ Upload an SVG icon (max 100 KB) or leave blank for default
 ### **Authentication fails**
 
 **Check:**
-- Google OAuth configured?
-- Student using team Google account?
-- Allowed domains configured in PenguinCAM?
+- Does the Onshape OAuth redirect URI match the deployment URL?
+- Is the student signed in to the correct Onshape account?
 
 ### **Part doesn't load**
 
@@ -162,7 +160,6 @@ Less convenient but fully functional!
 
 - [Integrations Guide](INTEGRATIONS_GUIDE.md) - Onshape OAuth setup
 - [Deployment Guide](DEPLOYMENT_GUIDE.md) - Railway deployment
-- [Authentication Guide](AUTHENTICATION_GUIDE.md) - Google Workspace auth
 
 ---
 

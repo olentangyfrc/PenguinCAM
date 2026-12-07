@@ -21,7 +21,7 @@ import re
 import atexit
 import time
 import threading
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlencode
 import ezdxf
 import logging
@@ -47,23 +47,6 @@ def log(*args, **kwargs):
     """Log to stderr using Python logging module for better Vercel compatibility"""
     message = ' '.join(str(arg) for arg in args)
     logger.info(message)
-
-# Import Google Drive integration (optional - will work without it)
-try:
-    from google_drive_integration import upload_gcode_to_drive, GoogleDriveUploader
-    GOOGLE_DRIVE_AVAILABLE = True
-except ImportError:
-    GOOGLE_DRIVE_AVAILABLE = False
-    log("⚠️  Google Drive integration not available (missing dependencies)")
-    log("   Install with: pip install google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client")
-
-# Import authentication (optional - will work without it)
-try:
-    from penguincam_auth import init_auth
-    AUTH_AVAILABLE = True
-except ImportError:
-    AUTH_AVAILABLE = False
-    log("⚠️  Authentication module not available")
 
 # Import Onshape integration (optional - will work without it)
 try:
@@ -204,6 +187,7 @@ else:
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max file size
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(days=30)
 
 # Disable Flask/Werkzeug request logging in production (Vercel)
 if os.environ.get('VERCEL'):
@@ -215,7 +199,7 @@ if os.environ.get('VERCEL'):
 # This tells Flask it's behind HTTPS even if internal requests are HTTP
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
 
-# Set secret key for session management (required by auth and Onshape integration)
+# Set secret key for Onshape session management
 # Check environment variable first for persistent sessions across deployments
 secret_key = os.environ.get('FLASK_SECRET_KEY')
 if secret_key:
@@ -225,20 +209,6 @@ elif not app.secret_key:
     app.secret_key = secrets.token_hex(32)
     log("⚠️  WARNING: Using random secret key. Sessions will not persist across restarts.")
     log("   Set FLASK_SECRET_KEY environment variable for persistent sessions.")
-
-# Initialize authentication if available
-if AUTH_AVAILABLE:
-    auth = init_auth(app)
-else:
-    # Create a dummy auth object that allows everything
-    class DummyAuth:
-        def is_enabled(self):
-            return False
-        def require_auth(self, f):
-            return f
-        def is_authenticated(self):
-            return True
-    auth = DummyAuth()
 
 # Initialize rate limiting
 limiter = Limiter(
@@ -426,7 +396,6 @@ def index():
 
     # Get machine-specific config dict
     team_config_dict = team_config.to_dict(current_machine_id)
-    drive_enabled = team_config_dict.get('google_drive_enabled', False)
     default_tool_diameter = team_config_dict.get('default_tool_diameter', 0.157)
     machine_x_max = team_config_dict.get('machine_x_max', 48.0)
     machine_y_max = team_config_dict.get('machine_y_max', 96.0)
@@ -449,7 +418,6 @@ def index():
     return render_template('index.html',
                          user_name=user_name,
                          team_name=team_name,
-                         drive_enabled=drive_enabled,
                          default_tool_diameter=default_tool_diameter,
                          machine_x_max=machine_x_max,
                          machine_y_max=machine_y_max,
@@ -775,145 +743,6 @@ def serve_upload(token):
     except Exception as e:
         return jsonify({'error': f'File not found: {str(e)}'}), 404
 
-@app.route('/drive/status')
-@limiter.limit("30 per minute")
-def drive_status():
-    """Check if Google Drive integration is available and configured"""
-    if not GOOGLE_DRIVE_AVAILABLE:
-        return jsonify({
-            'available': False,
-            'enabled': False,
-            'message': 'Google Drive dependencies not installed'
-        })
-
-    # Check team config to see if Drive is enabled
-    team_config = session.get('team_config', {})
-    drive_enabled = team_config.get('google_drive_enabled', False)
-    folder_id = team_config.get('google_drive_folder_id')
-
-    if not drive_enabled or not folder_id:
-        return jsonify({
-            'available': True,
-            'enabled': False,
-            'message': 'Google Drive not configured for your team. Add PenguinCAM-config.yaml to enable.'
-        })
-
-    # Check if user is authenticated with Google
-    if AUTH_AVAILABLE and auth.is_enabled():
-        creds = auth.get_credentials()
-        if not creds:
-            return jsonify({
-                'available': True,
-                'enabled': True,
-                'authenticated': False,
-                'message': 'Click "Save to Drive" to authenticate'
-            })
-
-        return jsonify({
-            'available': True,
-            'enabled': True,
-            'authenticated': True,
-            'message': 'Google Drive ready',
-            'folder_id': folder_id
-        })
-    else:
-        return jsonify({
-            'available': True,
-            'enabled': True,
-            'authenticated': False,
-            'message': 'Click "Save to Drive" to authenticate'
-        })
-
-@app.route('/drive/upload/<token>', methods=['POST'])
-@limiter.limit("30 per minute")  # Reasonable limit for uploads
-@auth.require_auth
-def upload_to_drive(token):
-    """Upload a G-code file to Google Drive using secure token"""
-    log(f"📤 Drive upload requested for token: {token[:16]}...")
-
-    if not GOOGLE_DRIVE_AVAILABLE:
-        log("❌ Google Drive integration not available")
-        return jsonify({
-            'success': False,
-            'message': 'Google Drive integration not available'
-        }), 400
-
-    try:
-        # Look up file by token
-        file_info = file_token_manager.get_file(token)
-        if not file_info:
-            log(f"❌ Token not found or expired: {token[:16]}...")
-            return jsonify({
-                'success': False,
-                'message': 'File not found or expired'
-            }), 404
-
-        file_path = file_info['filepath']
-        real_filename = file_info['filename']
-
-        log(f"📂 Looking for file at: {file_path}")
-        log(f"📂 Real filename: {real_filename}")
-        log(f"📂 File exists: {os.path.exists(file_path)}")
-
-        if not os.path.exists(file_path):
-            log(f"❌ File not found: {file_path}")
-            return jsonify({
-                'success': False,
-                'message': 'File not found'
-            }), 404
-
-        # Get credentials from session
-        creds = None
-        if AUTH_AVAILABLE and auth.is_enabled():
-            log("🔐 Getting credentials from session...")
-            creds = auth.get_credentials()
-            if not creds:
-                log("❌ No credentials in session")
-                return jsonify({
-                    'success': False,
-                    'message': 'Not authenticated with Google Drive'
-                }), 401
-            log(f"✅ Got credentials, scopes: {creds.scopes if hasattr(creds, 'scopes') else 'unknown'}")
-
-        # Create uploader with credentials
-        log("🔧 Creating GoogleDriveUploader...")
-        uploader = GoogleDriveUploader(credentials=creds)
-
-        log("🔐 Authenticating...")
-        if not uploader.authenticate():
-            log("❌ Authentication failed")
-            return jsonify({
-                'success': False,
-                'message': 'Failed to authenticate with Google Drive'
-            }), 500
-
-        log("✅ Authenticated, uploading file...")
-        # Upload the file with real filename
-        result = uploader.upload_file(file_path, real_filename)
-
-        log(f"📤 Upload result: {result}")
-
-        if result and result.get('success'):
-            log(f"✅ Upload successful: {result.get('web_link')}")
-            return jsonify({
-                'success': True,
-                'message': f'✅ Uploaded: {real_filename}',
-                'file_id': result.get('file_id'),
-                'web_view_link': result.get('web_link')
-            })
-        else:
-            log(f"❌ Upload failed: {result.get('message') if result else 'Unknown error'}")
-            return jsonify({
-                'success': False,
-                'message': result.get('message') if result else 'Upload failed'
-            }), 500
-
-    except Exception as e:
-        return jsonify({
-            'success': False,
-            'message': f'Upload error: {str(e)}'
-        }), 500
-
 # ============================================================================
 # Onshape Integration Routes
 # ============================================================================
@@ -1023,6 +852,13 @@ def onshape_oauth_callback():
 
     except Exception as e:
         return f"OAuth callback error: {str(e)}", 500
+
+@app.route('/onshape/logout')
+def onshape_logout():
+    """End the current PenguinCAM session."""
+    session.clear()
+    return redirect('/')
+
 
 @app.route('/onshape/status')
 @limiter.limit("30 per minute")
@@ -1519,184 +1355,6 @@ def onshape_import():
     except Exception as e:
         return jsonify({
             'error': f'Import failed: {str(e)}'
-        }), 500
-
-@app.route('/onshape/save-dxf', methods=['GET', 'POST'])
-@limiter.limit("20 per minute")  # Moderate limit - authenticated via Onshape OAuth
-def onshape_save_dxf():
-    """
-    Save a DXF from Onshape directly to Google Drive without generating G-code.
-    Accepts parameters from Onshape extension or direct URL.
-    """
-    if not ONSHAPE_AVAILABLE:
-        return jsonify({'error': 'Onshape integration not available'}), 400
-
-    if not GOOGLE_DRIVE_AVAILABLE:
-        return jsonify({'error': 'Google Drive integration not available'}), 400
-
-    try:
-        log(f"\n💾 Onshape Save DXF request: {request.url}")
-        log(f"   Method: {request.method}")
-
-        # Get parameters (either from query string or JSON body)
-        if request.method == 'POST':
-            raw_params = request.json or {}
-        else:
-            raw_params = request.args.to_dict()
-
-        params = extract_onshape_params(raw_params)
-        document_id = params['document_id']
-        workspace_id = params['workspace_id']
-        element_id = params['element_id']
-        face_id = params['face_id']
-        body_id = params['body_id']
-
-        log(f"Onshape params: doc={document_id}, workspace={workspace_id}, element={element_id}, face={face_id}, body={body_id}")
-
-        if not all([document_id, workspace_id, element_id]):
-            return jsonify({
-                'error': 'Missing required parameters',
-                'required': ['documentId', 'workspaceId', 'elementId']
-            }), 400
-
-        # Get Onshape client
-        user_id = get_current_user_id()
-        client = session_manager.get_client(user_id)
-
-        if not client:
-            return jsonify({
-                'error': 'Not authenticated with Onshape',
-                'auth_url': '/onshape/auth'
-            }), 401
-
-        # Auto-select face if needed (use existing helper function)
-        part_name_from_body = None
-        auto_selected_body_id = None
-        face_normal = None
-
-        if not face_id:
-            log("No face ID, auto-selecting top face...")
-            try:
-                # Use existing auto_select_top_face helper
-                face_id, auto_selected_body_id, part_name_from_body, face_normal = client.auto_select_top_face(
-                    document_id, workspace_id, element_id, body_id
-                )
-
-                if not face_id:
-                    return jsonify({
-                        'error': 'Could not auto-select a face',
-                        'message': 'No top face found on any part'
-                    }), 400
-
-            except Exception as e:
-                log(f"Error in face detection: {str(e)}")
-                return jsonify({
-                    'error': 'Face detection failed',
-                    'message': str(e)
-                }), 400
-        else:
-            # face_id was provided (e.g., from element panel), but we need to fetch the face normal
-            face_normal, auto_selected_body_id, part_name_from_body = fetch_face_normal_and_body(
-                client, document_id, workspace_id, element_id, face_id, body_id
-            )
-
-        # Export DXF from Onshape
-        export_body_id = body_id if body_id else auto_selected_body_id
-        log(f"Exporting DXF with body_id: {export_body_id}")
-
-        dxf_content = client.export_face_to_dxf(
-            document_id, workspace_id, element_id, face_id, export_body_id, face_normal
-        )
-
-        if not dxf_content:
-            return jsonify({
-                'error': 'Failed to export DXF from Onshape',
-                'details': {
-                    'face_id': face_id,
-                    'body_id': export_body_id
-                }
-            }), 500
-
-        log(f"📄 DXF exported: {len(dxf_content)} bytes")
-
-        # Generate filename with timestamp
-        doc_name = None
-        try:
-            doc_info = client.get_document_info(document_id)
-            if doc_info:
-                doc_name = doc_info.get('name')
-                log(f"📝 Document name: {doc_name}")
-        except Exception as e:
-            log(f"⚠️  Could not get document name: {e}")
-
-        base_filename = generate_onshape_filename(doc_name, part_name_from_body)
-
-        # Add timestamp (server's local time)
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        dxf_filename = f"{base_filename}_{timestamp}.dxf"
-
-        log(f"✅ Generated filename: {dxf_filename}")
-
-        # Save DXF to temp file
-        temp_dxf = tempfile.NamedTemporaryFile(
-            suffix='.dxf',
-            dir=OUTPUT_FOLDER,  # Use OUTPUT_FOLDER so it's accessible for upload
-            delete=False
-        )
-        temp_dxf.write(dxf_content)
-        temp_dxf.close()
-
-        dxf_path = temp_dxf.name
-        log(f"💾 Saved temp DXF: {dxf_path}")
-
-        # Upload to Google Drive
-        creds = None
-        if AUTH_AVAILABLE and auth.is_enabled():
-            creds = auth.get_credentials()
-            if not creds:
-                os.unlink(dxf_path)  # Clean up temp file
-                return jsonify({
-                    'error': 'Not authenticated with Google Drive'
-                }), 401
-
-        uploader = GoogleDriveUploader(credentials=creds)
-
-        if not uploader.authenticate():
-            os.unlink(dxf_path)  # Clean up temp file
-            return jsonify({
-                'error': 'Failed to authenticate with Google Drive'
-            }), 500
-
-        log("📤 Uploading to Google Drive...")
-        result = uploader.upload_file(dxf_path, dxf_filename)
-
-        # Clean up temp file
-        try:
-            os.unlink(dxf_path)
-        except:
-            pass
-
-        if result and result.get('success'):
-            log(f"✅ Upload successful: {result.get('web_link')}")
-            return jsonify({
-                'success': True,
-                'message': f'✅ DXF saved to Google Drive: {dxf_filename}',
-                'filename': dxf_filename,
-                'file_id': result.get('file_id'),
-                'web_view_link': result.get('web_link')
-            })
-        else:
-            return jsonify({
-                'success': False,
-                'error': 'Upload to Google Drive failed',
-                'message': result.get('message') if result else 'Unknown error'
-            }), 500
-
-    except Exception as e:
-        log(f"❌ Error in save-dxf: {str(e)}")
-        log(traceback.format_exc())
-        return jsonify({
-            'error': f'Save DXF failed: {str(e)}'
         }), 500
 
 @app.route('/onshape/element-panel')

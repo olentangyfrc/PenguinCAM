@@ -21,7 +21,6 @@ Before deploying, you need:
 
 - ✅ GitHub account with PenguinCAM repository
 - ✅ Railway account (free tier available)
-- ✅ Google Cloud Console credentials (see [AUTHENTICATION_GUIDE.md](AUTHENTICATION_GUIDE.md))
 - ✅ Onshape OAuth credentials (see [INTEGRATIONS_GUIDE.md](INTEGRATIONS_GUIDE.md))
 - ✅ (Optional) Custom domain for branding
 
@@ -56,7 +55,6 @@ web: gunicorn frc_cam_gui_app:app --bind 0.0.0.0:$PORT
 
 **Requirements:**
 - Flask, gunicorn, requests
-- Onshape/Google API libraries
 - DXF processing (ezdxf, shapely)
 
 ### Step 4: Wait for Build
@@ -82,15 +80,6 @@ BASE_URL=https://your-domain.com
 # IMPORTANT: Must be HTTPS, no trailing slash
 ```
 
-#### **Google Authentication**
-```bash
-GOOGLE_CLIENT_ID=your-client-id.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=your-client-secret
-AUTH_ENABLED=true
-ALLOWED_DOMAINS=your-workspace-domain.com
-# Example: ALLOWED_DOMAINS=popcornpenguins.com
-```
-
 #### **Onshape Integration**
 ```bash
 ONSHAPE_CLIENT_ID=your-onshape-client-id
@@ -105,15 +94,6 @@ FLASK_SECRET_KEY=<64-character-hex-string>
 # Keeps user sessions valid across redeploys
 # Generate with: python3 -c "import secrets; print(secrets.token_hex(32))"
 # Without this, users must re-authenticate after each deployment
-
-# Authentication (optional)
-ALLOWED_EMAILS=admin@example.com,teacher@example.com
-# Comma-separated list of specific emails to allow
-
-# Google Drive (optional)
-DRIVE_NAME=Your Team Shared Drive
-DRIVE_FOLDER=CNC/G-code
-# Path within the shared drive
 
 # Flask (optional)
 FLASK_ENV=production
@@ -170,9 +150,7 @@ Once domain is active, update:
 BASE_URL=https://penguincam.yourdomain.com
 ```
 
-Also update in Google Cloud Console and Onshape:
-- OAuth redirect URIs
-- Authorized JavaScript origins
+Update the OAuth redirect URI in Onshape.
 
 ### Using Railway's Default Domain
 
@@ -227,17 +205,7 @@ This works but is less memorable for students. Use `BASE_URL` with this URL if n
 **Solutions:**
 1. Verify `BASE_URL` matches your actual domain exactly
 2. Check browser allows cookies
-3. Ensure redirect URIs in Google Cloud match `BASE_URL`
-
-### Google Drive Upload Fails
-
-**Problem:** "Not authenticated with Google Drive"
-
-**Solutions:**
-1. Log out and log back in to get fresh tokens
-2. Verify Drive API is enabled in Google Cloud Console
-3. Check Drive scope is included in OAuth consent screen
-4. Ensure user has access to the shared drive
+3. Ensure the redirect URI in Onshape matches `BASE_URL` plus `/onshape/oauth/callback`
 
 ### Port 8080 or Port Mismatch
 
@@ -296,13 +264,9 @@ Before launching to students:
 
 - [ ] All environment variables configured
 - [ ] Custom domain active with SSL
-- [ ] Google OAuth consent screen approved
 - [ ] Test authentication with student account
 - [ ] Test Onshape import with sample part
-- [ ] Test Google Drive upload
-- [ ] Verify shared drive access for all team members
 - [ ] Update Onshape OAuth redirect URIs to production domain
-- [ ] Update Google Cloud OAuth redirect URIs to production domain
 - [ ] Test on mobile devices (responsive design)
 
 ---
@@ -334,15 +298,11 @@ Railway dashboard shows current usage and costs in real-time.
    - Use environment variables for all credentials
    - Add `*.json` with credentials to `.gitignore`
 
-2. **Restrict authentication**
-   - Use `ALLOWED_DOMAINS` to limit to your workspace
-   - Consider `ALLOWED_EMAILS` for admin-only features
-
-3. **Keep dependencies updated**
+2. **Keep dependencies updated**
    - Periodically update `requirements.txt`
    - Test updates in development before deploying
 
-4. **Monitor logs**
+3. **Monitor logs**
    - Check Railway logs for unusual activity
    - Set up alerts for repeated failed logins
 
@@ -358,8 +318,7 @@ Railway dashboard shows current usage and costs in real-time.
 - GitHub Issues: [Your repo URL]
 - Team mentor: [Your contact]
 
-**Google/Onshape OAuth:**
-- See [AUTHENTICATION_GUIDE.md](AUTHENTICATION_GUIDE.md)
+**Onshape OAuth:**
 - See [INTEGRATIONS_GUIDE.md](INTEGRATIONS_GUIDE.md)
 
 ---
@@ -367,9 +326,8 @@ Railway dashboard shows current usage and costs in real-time.
 ## Next Steps
 
 Once deployed:
-1. ✅ Set up authentication → [AUTHENTICATION_GUIDE.md](AUTHENTICATION_GUIDE.md)
-2. ✅ Configure integrations → [INTEGRATIONS_GUIDE.md](INTEGRATIONS_GUIDE.md)
-3. ✅ Test with students → [quick-reference-card.md](quick-reference-card.md)
+1. ✅ Configure Onshape OAuth → [INTEGRATIONS_GUIDE.md](INTEGRATIONS_GUIDE.md)
+2. ✅ Test with students → [quick-reference-card.md](quick-reference-card.md)
 4. ✅ Plan improvements → [../ROADMAP.md](../ROADMAP.md)
 
 ---

@@ -1,6 +1,6 @@
 # PenguinCAM Integrations Guide
 
-**Complete guide to setting up Onshape API and Google Drive integration**
+**Complete guide to setting up the Onshape integration**
 
 ---
 
@@ -11,11 +11,7 @@
    - [Configuring PenguinCAM](#configuring-penguincam-for-onshape)
    - [Browser Extension Setup](#onshape-browser-extension)
    - [Testing Onshape Import](#testing-onshape-import)
-2. [Google Drive Integration](#google-drive-integration)
-   - [Shared Drive Setup](#shared-drive-setup)
-   - [Configuration](#configuring-drive-uploads)
-   - [Testing Uploads](#testing-drive-uploads)
-3. [Troubleshooting](#troubleshooting)
+2. [Troubleshooting](#troubleshooting)
 
 ---
 
@@ -171,115 +167,6 @@ https://penguincam.popcornpenguins.com/onshape/import
 
 ---
 
-## Google Drive Integration
-
-PenguinCAM uploads generated G-code to your team's **Shared Drive** so everyone can access files.
-
-### Shared Drive Setup
-
-#### Prerequisites
-
-You need a **Google Workspace Shared Drive** (formerly Team Drive):
-- All team members have access
-- Files are owned by the organization (not individuals)
-- Persists when students graduate
-
-#### Step 1: Verify Shared Drive Exists
-
-1. Go to: https://drive.google.com
-2. Left sidebar: Look for **"Shared drives"**
-3. Expand it to see your team's shared drive
-   - Example: "Popcorn Penguins"
-
-**If you don't have a shared drive:**
-1. Contact your Google Workspace admin
-2. Or create one: Click **"+ New"** next to Shared drives
-3. Name it after your team
-
-#### Step 2: Create Folder Structure
-
-Inside your shared drive:
-
-```
-Popcorn Penguins/
-└── CNC/
-    └── G-code/
-        └── (generated files will go here)
-```
-
-Create these folders:
-1. Click into your shared drive
-2. Right-click → New Folder → "CNC"
-3. Enter CNC folder → New Folder → "G-code"
-
-**Note:** You can use any folder structure you want, just remember the path!
-
----
-
-### Configuring Drive Uploads
-
-#### Environment Variables (Optional)
-
-These have sensible defaults but can be customized:
-
-```bash
-DRIVE_NAME=Popcorn Penguins
-DRIVE_FOLDER=CNC/G-code
-```
-
-**Default behavior if not set:**
-- Shared drive: "Popcorn Penguins"
-- Folder path: "CNC/G-code"
-
-Only set these if you want different names/paths.
-
-#### How It Works
-
-1. User logs in with Google (OAuth from [AUTHENTICATION_GUIDE.md](AUTHENTICATION_GUIDE.md))
-2. User processes a part and generates G-code
-3. User clicks **"Save to Google Drive"**
-4. File uploads to: `Shared Drive > CNC > G-code > filename.nc`
-5. All team members can access the file
-
-**Important:** The user's OAuth tokens are used for upload, but the file goes to the **shared drive**, not their personal Drive.
-
----
-
-### Testing Drive Uploads
-
-#### Step 1: Process a Test File
-
-1. Log in to PenguinCAM
-2. Upload a sample DXF or import from Onshape
-3. Generate G-code
-4. Preview looks correct
-
-#### Step 2: Upload to Drive
-
-1. Click **"Save to Google Drive"** button
-2. Status message appears: "Uploading..."
-3. Success: "✓ Uploaded to Google Drive"
-4. Failure: Error message displayed
-
-#### Step 3: Verify in Google Drive
-
-1. Go to: https://drive.google.com
-2. Navigate to: **Shared drives** → Your team → CNC → G-code
-3. Your file should appear (e.g., `my_part.nc`)
-4. Click it to verify contents
-
-#### Step 4: Test Access
-
-Have another team member:
-1. Log in to Google Drive
-2. Navigate to same folder
-3. They should see the file
-4. They can download/preview it
-
-**This confirms shared access works!**
-
----
-
 ## Troubleshooting
 
 ### Onshape Issues
@@ -331,87 +218,6 @@ Have another team member:
 2. Check face is perpendicular to Z-axis
 3. For complex parts, may need manual face selection (future feature)
 
----
-
-### Google Drive Issues
-
-#### "Google Drive not configured"
-
-**Problem:** Drive button shows error message
-
-**Causes:**
-1. User not logged in
-2. Drive API not enabled
-3. OAuth scope missing
-
-**Solutions:**
-1. Log out and log back in (refresh Drive tokens)
-2. Verify Drive API enabled in Google Cloud Console
-3. Check OAuth consent screen includes `drive.file` scope
-4. See [AUTHENTICATION_GUIDE.md](AUTHENTICATION_GUIDE.md)
-
----
-
-#### "Upload Failed"
-
-**Problem:** Upload button clicked but error occurs
-
-**Possible Causes:**
-1. Network connection issue
-2. File too large (unlikely for G-code)
-3. Drive quota exceeded
-4. Shared drive doesn't exist
-5. User lacks access to shared drive
-
-**Solutions:**
-1. Check internet connection
-2. Verify shared drive exists and name matches `DRIVE_NAME`
-3. Verify folder path exists: `CNC/G-code`
-4. Check user is a member of the shared drive
-5. Try uploading a file directly to Drive to test access
-
----
-
-#### Files Go to Wrong Location
-
-**Problem:** Files upload but appear in wrong folder
-
-**Solutions:**
-1. Check `DRIVE_FOLDER` environment variable
-2. Verify path matches actual folder structure
-3. Path should be relative to shared drive root: `CNC/G-code` not `/CNC/G-code`
-4. Case-sensitive: `G-code` ≠ `g-code`
-
----
-
-#### Can't Find Uploaded Files
-
-**Problem:** Upload succeeds but can't find files in Drive
-
-**Check:**
-1. Looking in correct shared drive (not "My Drive")
-2. Looking in correct folder path
-3. File name might be different than expected
-   - Format: `{original_name}_{timestamp}.nc`
-4. Use Drive search: filename or `.nc` extension
-
----
-
-### Permission Issues
-
-#### "Access Denied" to Shared Drive
-
-**Problem:** User can log in but can't access shared drive
-
-**Solutions:**
-1. Add user to shared drive members:
-   - Drive → Shared drives → Your drive → ⚙️ Settings
-   - Add member with appropriate role (Contributor or Content Manager)
-2. Verify user is in your Google Workspace
-3. Check they're using correct account
-
----
-
 #### Onshape Document Access
 
 **Problem:** Can't import from Onshape document
@@ -434,36 +240,31 @@ Have another team member:
 
 Here's how everything works together:
 
-1. **Student logs in to PenguinCAM**
-   - Google Workspace authentication
-   - Gets Drive access tokens
-
-2. **Student authorizes Onshape (first time)**
+1. **Student authorizes Onshape (first time)**
    - Click "Connect to Onshape"
    - Authorize read access
 
-3. **Student designs part in Onshape**
+2. **Student designs part in Onshape**
    - Creates flat plate in Part Studio
    - Adds holes, pockets, perimeter
 
-4. **Student exports to PenguinCAM**
+3. **Student exports to PenguinCAM**
    - Copies Part Studio URL
    - Pastes into PenguinCAM import
    - OR uses browser extension (when available)
 
-5. **PenguinCAM processes part**
+4. **PenguinCAM processes part**
    - Auto-detects top face
    - Exports DXF from Onshape
    - Generates G-code
    - Shows 3D preview
 
-6. **Student reviews and downloads**
+5. **Student reviews and downloads**
    - Checks toolpaths in 3D view
    - Downloads G-code locally
-   - OR uploads to team shared drive
 
-7. **Manufacturing**
-   - Retrieves G-code from Drive
+6. **Manufacturing**
+   - Opens the downloaded G-code file
    - Loads into CNC machine
    - Manufactures part!
 
@@ -489,18 +290,7 @@ Team Documents/
 
 ---
 
-### Drive Organization
-
-**Folder structure:**
-```
-Popcorn Penguins/
-├── CNC/
-│   ├── G-code/           ← PenguinCAM uploads here
-│   ├── Setup Sheets/
-│   └── CAM Projects/
-├── Designs/
-└── Documentation/
-```
+### G-code Filenames
 
 **File naming:**
 - Auto-generated by PenguinCAM
@@ -510,11 +300,6 @@ Popcorn Penguins/
 ---
 
 ### Access Control
-
-**Shared Drive Permissions:**
-- **Content Manager:** Mentors, lead students
-- **Contributor:** All team members
-- **Commenter:** Alumni, supporters
 
 **Onshape Sharing:**
 - Share design folders with whole team
@@ -534,16 +319,8 @@ Before going live with students:
 - [ ] Verify top face detection works
 - [ ] Check DXF export quality
 
-**Google Drive:**
-- [ ] Shared drive exists
-- [ ] Folder structure created
-- [ ] All team members added
-- [ ] Test upload with mentor account
-- [ ] Verify file appears for others
-- [ ] Check permissions are correct
-
 **Integration:**
-- [ ] End-to-end: Onshape → PenguinCAM → Drive
+- [ ] End-to-end: Onshape import, G-code generation, and local download
 - [ ] Test with student account
 - [ ] Verify on mobile (responsive)
 - [ ] Check error messages are helpful
@@ -571,15 +348,7 @@ Once integrations are working:
 ```bash
 ONSHAPE_CLIENT_ID=xxxxx
 ONSHAPE_CLIENT_SECRET=xxxxx
-DRIVE_NAME=Your Team Shared Drive
-DRIVE_FOLDER=CNC/G-code
 ```
-
-**Drive Path:**
-```
-Shared drives → [Team Name] → CNC → G-code
-```
-
 ---
 
 **Last Updated:** January 2026

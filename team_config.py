@@ -117,12 +117,6 @@ TEAM_6238_DEFAULTS = {
             'tab_width': 0.25,
             'tab_height': 0.15
         }
-    },
-    'integrations': {
-        'google_drive': {
-            'enabled': False,
-            'folder_id': None
-        }
     }
 }
 
@@ -497,39 +491,6 @@ class TeamConfig:
         return {**default_preset, **machine_material}
 
     # ========================================================================
-    # Integration Settings
-    # ========================================================================
-
-    @property
-    def google_drive_enabled(self) -> bool:
-        """Whether Google Drive integration is enabled for this team"""
-        return self._get('integrations', 'google_drive', 'enabled')
-
-    @property
-    def google_drive_folder_id(self) -> Optional[str]:
-        """
-        Google Drive folder ID for uploading G-code.
-        Accepts either a folder ID or a full Drive URL, returns just the ID.
-        """
-        folder_value = self._get('integrations', 'google_drive', 'folder_id')
-
-        if not folder_value:
-            return None
-
-        # If it's a full URL, extract the ID
-        if 'drive.google.com' in folder_value:
-            # Format: https://drive.google.com/drive/folders/FOLDER_ID
-            # or: https://drive.google.com/drive/u/0/folders/FOLDER_ID
-            parts = folder_value.split('/folders/')
-            if len(parts) == 2:
-                # Remove any query parameters or trailing slashes
-                folder_id = parts[1].split('?')[0].rstrip('/')
-                return folder_id
-
-        # Otherwise assume it's already just the ID
-        return folder_value
-
-    # ========================================================================
     # Helpers
     # ========================================================================
 
@@ -578,8 +539,6 @@ class TeamConfig:
             'machine_x_max': get_machine_setting('machine', 'dimensions', 'x_max'),
             'machine_y_max': get_machine_setting('machine', 'dimensions', 'y_max'),
             'machine_z_max': get_machine_setting('machine', 'dimensions', 'z_max'),
-            'google_drive_enabled': get_machine_setting('integrations', 'google_drive', 'enabled'),
-            'google_drive_folder_id': get_machine_setting('integrations', 'google_drive', 'folder_id'),
             'default_tool_diameter': get_machine_setting('default_tool', 'diameter'),
         }
 
@@ -796,19 +755,6 @@ materials:
     # Tab parameters
     tab_width: 0.25
     tab_height: 0.15
-
-# =============================================================================
-# GOOGLE DRIVE INTEGRATION (optional)
-# =============================================================================
-integrations:
-  google_drive:
-    enabled: true
-    folder_id: "https://drive.google.com/drive/folders/YOUR_FOLDER_ID"
-    # To get your folder URL:
-    # 1. Open Google Drive in your browser
-    # 2. Navigate to: Shared drives → Your Team → CNC → G-code
-    # 3. Copy the full URL from your browser (looks like above)
-    # 4. Paste it here (you can paste either the full URL or just the folder ID)
 
 # =============================================================================
 # UI CUSTOMIZATION (optional - for future use)

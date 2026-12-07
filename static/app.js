@@ -26,10 +26,7 @@ const appState = {
     rotationAngle: 0,
     dxfCanvas2D: null,
     dxfCtx2D: null,
-    dxfBounds: null,
-
-    // Drive integration
-    driveAvailable: false
+    dxfBounds: null
 };
 
 // ============================================================================
@@ -227,8 +224,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const fileSize = document.getElementById('fileSize');
         const generateBtn = document.getElementById('generateBtn');
         const downloadBtn = document.getElementById('downloadBtn');
-        const driveBtn = document.getElementById('driveBtn');
-        const driveStatus = document.getElementById('driveStatus');
         const loading = document.getElementById('loading');
         const results = document.getElementById('results');
         const errorAlert = document.getElementById('errorAlert');
@@ -406,46 +401,6 @@ document.addEventListener('DOMContentLoaded', () => {
         downloadBtn.addEventListener('click', () => {
             if (!outputFilename) return;
             window.location.href = `/download/${outputFilename}`;
-        });
-
-        // Upload to Google Drive
-        driveBtn.addEventListener('click', async () => {
-            if (!outputFilename) return;
-
-            driveBtn.disabled = true;
-            driveBtn.textContent = '⏳ Uploading...';
-            driveStatus.style.display = 'none';
-
-            try {
-                const response = await fetch(`/drive/upload/${outputFilename}`, {
-                    method: 'POST'
-                });
-
-                const data = await response.json();
-
-                if (data.success) {
-                    driveStatus.textContent = data.message;
-                    driveStatus.style.color = '#00D26A';
-                    driveStatus.style.display = 'block';
-                    driveBtn.textContent = '✅ Saved!';
-                    setTimeout(() => {
-                        driveBtn.textContent = '💾 Save to Google Drive';
-                        driveBtn.disabled = false;
-                    }, 3000);
-                } else {
-                    driveStatus.textContent = '❌ ' + data.message;
-                    driveStatus.style.color = 'var(--error)';
-                    driveStatus.style.display = 'block';
-                    driveBtn.textContent = '💾 Save to Google Drive';
-                    driveBtn.disabled = false;
-                }
-            } catch (error) {
-                driveStatus.textContent = '❌ Upload failed: ' + error.message;
-                driveStatus.style.color = 'var(--error)';
-                driveStatus.style.display = 'block';
-                driveBtn.textContent = '💾 Save to Google Drive';
-                driveBtn.disabled = false;
-            }
         });
 
         // UI helpers

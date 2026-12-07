@@ -6,13 +6,9 @@ PenguinCAM now supports hosting for multiple FRC teams with team-specific config
 
 ## Architecture Changes
 
-### 1. No Mandatory Google Authentication
+### 1. Onshape Authentication
 
-**Before:** Google OAuth required to access the webapp
-**After:** Public access for basic functionality
-
-- Onshape authentication required for `/`, `/process`, `/download` routes
-- Google OAuth only triggers when saving to Drive
+The main app prompts for Onshape sign-in when there is no active Onshape session.
 
 ### 2. Team Configuration (YAML)
 
@@ -22,11 +18,6 @@ Teams store configuration in Onshape documents as `PenguinCAM-config.yaml`:
 team:
   number: 6238
   name: "Popcorn Penguins"
-
-integrations:
-  google_drive:
-    enabled: true
-    folder_id: "1a2b3c4d5e"
 
 machining:
   # Future: default_material, custom_feed_rates
@@ -55,14 +46,6 @@ This information is:
 
 ### 4. Config-Driven Features
 
-Features are enabled/disabled based on team config:
-
-**Google Drive Integration:**
-- Only shown if `integrations.google_drive.enabled: true`
-- Uses `folder_id` from config
-- OAuth triggered on first Drive save
-
-**Future Features:**
 - Custom machining presets per team
 - UI branding (logo, colors)
 - Default materials and feed rates
@@ -94,7 +77,7 @@ Uploads DXF, generates G-code
 Downloads .nc file
 ```
 
-### Scenario 2: Onshape Import with Drive Save
+### Scenario 2: Onshape Import and Download
 
 ```
 User clicks "Send to PenguinCAM" in Onshape
@@ -105,11 +88,7 @@ Fetches user info, team info, team config
   ↓
 Imports DXF, generates G-code
   ↓
-User clicks "Save to Drive" (if enabled in config)
-  ↓
-Google OAuth (one-time per session)
-  ↓
-Saves to team's configured Drive folder
+User downloads the generated .nc file
 ```
 
 ## Team Config Setup
@@ -124,23 +103,15 @@ Saves to team's configured Drive folder
 2. **Copy Template:**
    - Use `PenguinCAM-config-template.yaml` as starting point
    - Update team number, name
-   - Add Google Drive folder ID if using Drive
 
-3. **Find Drive Folder ID:**
-   - Open your Drive folder in browser
-   - Check URL: `https://drive.google.com/drive/folders/FOLDER_ID_HERE`
-   - Copy the `FOLDER_ID_HERE` part
-
-4. **Test:**
+3. **Test:**
    - Import any part from Onshape
    - Check logs to verify config is loaded
-   - Drive button should appear if enabled
 
 ### For Teams NOT Using Onshape:
 
 - No config needed
 - Use standalone DXF upload
-- No Drive integration (upload manually)
 
 ## Security Model
 
@@ -152,18 +123,12 @@ Saves to team's configured Drive folder
 - `/uploads` - Serve uploaded DXFs
 - All `/onshape/*` routes (protected by Onshape OAuth)
 
-### Protected Routes (Google OAuth)
-
-- `/drive/upload` - Save to Drive (triggers OAuth)
-
 ### Rate Limiting
 
 All routes protected by Flask-Limiter:
 - Global default: 200 requests/hour
 - `/process`: 10 requests/minute (CPU intensive)
 - `/onshape/import`: 20 requests/minute
-- `/onshape/save-dxf`: 20 requests/minute
-- `/drive/upload`: 30 requests/minute
 
 ## Future Enhancements
 
@@ -200,24 +165,20 @@ safety:
 
 ### Team 6238 (Popcorn Penguins)
 
-1. **Create config in Onshape** with current Drive folder ID
+1. **Create config in Onshape** using the supplied template
 2. **No code changes needed** - config system is backwards compatible
-3. **Remove Google auth requirement** from Railway environment variables
-4. **Test thoroughly** before making public
+3. **Test the Onshape sign-in and import workflow**
 
 ### Breaking Changes
 
 - **None!** Existing Team 6238 workflows continue to work
 - Direct DXF upload always worked, still works
 - Onshape import works the same
-- Drive save now optional (config-driven)
 
 ## Deployment Checklist
 
 - [ ] Add `PenguinCAM-config.yaml` to Team 6238 Onshape
-- [ ] Update Railway environment variables (remove mandatory GOOGLE_CLIENT_ID?)
 - [ ] Test Onshape import (verify config loading)
-- [ ] Test Drive save (verify OAuth flow)
 - [ ] Test standalone DXF upload (verify no auth required)
 - [ ] Monitor Railway logs for errors
 - [ ] Update documentation/README for other teams
@@ -228,7 +189,6 @@ safety:
 
 - **No barriers to entry:** Try PenguinCAM without any setup
 - **Easy customization:** Edit YAML file in Onshape
-- **Secure:** Each team's Drive folder is isolated
 - **Familiar:** YAML format used in FRC robot code
 
 ### For PenguinCAM

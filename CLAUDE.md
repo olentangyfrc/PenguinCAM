@@ -88,16 +88,14 @@ Flask Server (frc_cam_gui_app.py)
     ↓ subprocess
 G-code Generator (frc_cam_postprocessor.py)
     ↓
-.nc file → 3D visualization / download / Drive upload
+.nc file → 3D visualization / download
 ```
 
 **Key files:**
-- `frc_cam_gui_app.py` - Flask routes, Onshape OAuth, Drive integration
+- `frc_cam_gui_app.py` - Flask routes and Onshape OAuth
 - `frc_cam_postprocessor.py` - Core G-code generation (`FRCPostProcessor` class)
 - `templates/index.html` - Single-page app with Three.js 3D visualization
 - `onshape_integration.py` - Onshape API client for one-click export
-- `penguincam_auth.py` - Google Workspace OAuth (optional)
-- `google_drive_integration.py` - Drive upload (optional)
 
 ## Documentation
 
@@ -110,8 +108,7 @@ Detailed documentation lives in the `docs/` directory. **Read these before modif
 | `ASSUMPTIONS.md` | Adding/changing G-code output; lists controller compatibility requirements |
 | `MACHINE_CHECKLIST.md` | Updating G-code header comments or safety checks |
 | `DEPLOYMENT_GUIDE.md` | Changing environment variables, Railway config, or OAuth redirect URIs |
-| `AUTHENTICATION_GUIDE.md` | Modifying Google OAuth flow, session handling, or domain restrictions |
-| `INTEGRATIONS_GUIDE.md` | Changing Onshape API calls or Google Drive upload logic |
+| `INTEGRATIONS_GUIDE.md` | Changing Onshape API calls |
 | `ONSHAPE_SETUP.md` | Updating the Onshape browser extension or import URL format |
 | `quick-reference-card.md` | Changing UI workflows or default settings that affect end users |
 

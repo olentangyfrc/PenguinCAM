@@ -3300,7 +3300,7 @@ def main():
                         choices=[0, 90, 180, 270],
                         help='Rotation angle in degrees clockwise (default: 0)')
     parser.add_argument('--user', type=str, default=None,
-                        help='User name for G-code header (from Google OAuth)')
+                        help='User name for G-code header')
 
     # NEW: Cutting parameters
     parser.add_argument('--spindle-speed', type=int, default=18000,

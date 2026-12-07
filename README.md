@@ -19,7 +19,7 @@ PenguinCAM streamlines the workflow from CAD design to CNC machining for FRC tea
 1. **Design in Onshape** → Create flat plates or tubes, with holes and pockets
 2. **Open app → "Send to PenguinCAM"** → One-click export from Onshape
 3. **Orient & Generate** → Rotate part, auto-generate toolpaths
-4. **Download or Save to Drive** → Ready to run on your CNC router
+4. **Download G-code** → Ready to run on your CNC router
 
 **No difficult CAM software, no manual exports!** PenguinCAM knows what FRC teams need.
 
@@ -74,13 +74,6 @@ Designed to feel like 3D printer slicers or laser cutter software. Get the desig
 - Onshape authentication
 - Secure OAuth 2.0 login
 
-### 💾 **Google Drive Integration (optional) **
-
-- Upload G-code directly to team Shared Drive
-- Easily accessible from CNC computer
-- All team members can access files
-- Files persist when students graduate
-
 ### 📊 **Visualization & Setup**
 
 **2D Setup View:**
@@ -108,7 +101,7 @@ Designed to feel like 3D printer slicers or laser cutter software. Get the desig
 3. **Click "Send to PenguinCAM"** in the PenguinCAM panel
 4. **Orient your part** - Rotate if needed in 2D setup view
 5. **Click "Generate Program"** - Review 3D preview
-6. **Download or save to Drive** - Ready for CNC!
+6. **Download G-code** - Ready for CNC!
 
 **First Time Setup:** You'll be asked to authenticate with Onshape (one time per team member)
 
@@ -119,7 +112,7 @@ Designed to feel like 3D printer slicers or laser cutter software. Get the desig
 2. **Visit** https://penguincam.popcornpenguins.com
 3. **Upload DXF file** via drag-and-drop
 4. **Orient & generate** - Same as above
-5. **Download or save to Drive**
+5. **Download G-code**
 
 ### Running on the CNC
 
@@ -149,8 +142,7 @@ For teams self-hosting PenguinCAM, it's can be deployed on Railway (server-based
 
 **Setup guides:**
 - [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) - Deploy to Railway, environment variables
-- [Authentication Guide](docs/AUTHENTICATION_GUIDE.md) - Google OAuth and Workspace setup
-- [Integrations Guide](docs/INTEGRATIONS_GUIDE.md) - Onshape and Google Drive configuration
+- [Integrations Guide](docs/INTEGRATIONS_GUIDE.md) - Onshape configuration
 - [Onshape Extension Setup](docs/ONSHAPE_SETUP.md) - Install one-click export in Onshape ⭐
 
 ### Documentation
@@ -173,9 +165,6 @@ gunicorn>=21.2.0
 requests>=2.31.0
 ezdxf>=1.0.0
 shapely>=2.0.0
-google-auth>=2.23.0
-google-auth-oauthlib>=1.1.0
-google-api-python-client>=2.100.0
 ```
 
 See `requirements.txt` for complete list.
@@ -196,8 +185,6 @@ Geometry Analysis
 G-code Generation
     ↓ (Tool compensation)
 3D Preview + Download
-    ↓ (Optional)
-Google Drive Upload
 ```
 
 ### Key Components
@@ -206,8 +193,6 @@ Google Drive Upload
 - `frc_cam_gui_app.py` - Flask web server
 - `frc_cam_postprocessor.py` - G-code generation engine
 - `onshape_integration.py` - Onshape API client
-- `google_drive_integration.py` - Drive uploads
-- `penguincam_auth.py` - Google OAuth authentication
 
 **Frontend:**
 - `templates/index.html` - Web interface with Three.js visualization
@@ -298,8 +283,7 @@ penguincam/
 │
 ├── docs/                              # Documentation
 │   ├── DEPLOYMENT_GUIDE.md            # Setup & deployment
-│   ├── AUTHENTICATION_GUIDE.md        # Google OAuth
-│   ├── INTEGRATIONS_GUIDE.md          # Onshape & Drive
+│   ├── INTEGRATIONS_GUIDE.md          # Onshape integration
 │   ├── quick-reference-card.md        # Quick start
 │   ├── TOOL_COMPENSATION_GUIDE.md     # Technical reference
 │   └── Z_COORDINATE_SYSTEM.md         # Zeroing guide
@@ -314,8 +298,6 @@ penguincam/
 ├── frc_cam_postprocessor.py          # G-code generator
 ├── team_config.py                     # Team configuration management
 ├── onshape_integration.py            # Onshape API
-├── google_drive_integration.py       # Drive uploads
-├── penguincam_auth.py                # OAuth authentication
 │
 └── [config files...]                  # Various JSON configs
 ```
@@ -347,12 +329,9 @@ We use [uv](https://docs.astral.sh/uv/) for fast Python dependency management. T
 
 4. **Set environment variables** (for running the web app):
    ```bash
-   export GOOGLE_CLIENT_ID=your-client-id
-   export GOOGLE_CLIENT_SECRET=your-secret
    export ONSHAPE_CLIENT_ID=your-onshape-id
    export ONSHAPE_CLIENT_SECRET=your-onshape-secret
    export BASE_URL=http://localhost:6238
-   export AUTH_ENABLED=false  # Skip auth for local testing
    ```
 
 5. **Run locally:**
@@ -435,7 +414,6 @@ PenguinCAM is designed to support multiple teams using the same hosted instance.
 - Feeds, speeds, and ramp angles per material
 - Tab sizes and spacing
 - Z-axis reference heights
-- Google Drive integration settings
 
 **Example:** If you have an Omio X-8 with Mach3, you only need to override:
 ```yaml
@@ -459,9 +437,8 @@ Want to run your own instance? You can deploy PenguinCAM yourself:
 **Setup steps:**
 1. Fork this repository
 2. Follow [DEPLOYMENT_GUIDE.md](docs/DEPLOYMENT_GUIDE.md) to deploy on Railway
-3. Configure Google OAuth for your Workspace
-4. Set up Onshape API credentials
-5. Customize branding (logo, domain, etc.)
+3. Set up Onshape API credentials
+4. Customize branding (logo, domain, etc.)
 
 The setup takes about 1-2 hours but then requires minimal maintenance.
 
